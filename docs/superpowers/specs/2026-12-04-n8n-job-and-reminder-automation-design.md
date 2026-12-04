@@ -36,7 +36,8 @@ Windows 主机
 │   └─ container: n8n (端口 5678, TZ=Asia/Shanghai)
 │       ├─ WF1 每日简报     Schedule: 08:00 / 12:30
 │       ├─ WF2 定时提醒     Schedule: 每 10 分钟
-│       └─ WF3 通知子流程   Execute Workflow (被 WF1/WF2 调用)
+│       ├─ WF3 通知子流程   Execute Workflow (被 WF1/WF2 调用)
+│       └─ WF4 错误告警     Error Trigger（兜底）
 ├─ PowerShell 通知桥  http://0.0.0.0:8787/notify  （开机自启，任务计划）
 └─ C:\Users\Mikasa\n8n\
     ├─ compose.yaml
@@ -44,7 +45,8 @@ Windows 主机
     ├─ data\                    # 挂载进容器 /data
     │   ├─ todos.json           # 用户维护的提醒清单
     │   ├─ config.json          # 关注公司、推送时间等
-    │   ├─ state.json           # 去重状态（首次自动创建）
+    │   ├─ state-jobs.json      # WF1 岗位去重状态（自动创建）
+    │   ├─ state-reminders.json # WF2 提醒去重状态（自动创建）
     │   └─ logs\                # 每次发送的记录
     ├─ scripts\toast-server.ps1 # 桌面通知桥
     └─ docs\superpowers\specs\  # 本设计文档
@@ -63,16 +65,14 @@ Windows 主机
 
 ### 4.1 腾讯校招（已验证 ✅）
 
-- 招聘项目列表：`GET https://join.qq.com/api/v1/position/getAllProject?lang=zh-cn`
-  - 返回 `{"status":0,"data":[{name:"实习生",code:"2",...},{name:"应届生",code:"1",...}]}`
 - 岗位搜索：`POST https://join.qq.com/api/v1/position/searchPosition`
-  - Body：`{"pageIndex":1,"pageSize":100,"projectId":2,"keyword":""}`
-  - `pageSize` 上限 1000，建议分页 100
+  - Body：`{"pageIndex":1,"pageSize":1000,"keyword":""}`（2026-12-04 实测一次返回全部 879 个岗位）
+  - 实测 `projectId` 参数不生效（2 / 1 / 12 返回结果相同），v1 采用单次全量请求，按 postId 去重
   - 返回 `data.positionList[]`：`id, positionTitle, projectId, projectName, bgs, workCities, postId`
   - `data.count` 为总数
 - 请求头：`User-Agent`（浏览器 UA）、`Referer: https://join.qq.com/post.html`、`Content-Type: application/json`
 - 去重键：`postId`
-- 关注的 projectId 由 `config.json.tencentProjectIds` 控制（默认 `[2, 1]`：实习生、应届生）
+- 未来岗位超过 1000 条时需加分页（`pageIndex` 递增）
 
 ### 4.2 牛客校招日程（已验证 ✅）
 
@@ -101,13 +101,13 @@ Windows 主机
 
 流程：
 1. Read File `config.json` + `todos.json` + `state.json`（state 不存在则用默认空状态）
-2. **腾讯分支**：HTTP GET getAllProject → Code 过滤出 `tencentProjectIds` → 对每个项目 HTTP POST searchPosition（启用 HTTP Request 节点分页，pageSize=100）
+2. **腾讯分支**：HTTP POST searchPosition（pageSize=1000 一次取全量）→ Code 标准化并按 postId 去重
 3. **牛客分支**：HTTP GET 日程页 → Code 解析 `window.__INITIAL_STATE__.scheduleData.datas` → 过滤 watchCompanies
 4. **待办分支**：Code 计算 todos 中今天到期的提醒（once 的 due 日期为今天；daily/weekly 按 time 列在今日）
 5. Merge 各分支 → Code 组装 Markdown 简报（分节：今日提醒 / 腾讯新岗位 / 大厂新日程 / 数据源状态）与桌面短摘要
 6. 与 `state.json` 对比：新岗位标记为新；**首跑（`initialized=false`）只写状态不发岗位**，简报注明「已建立基线」
 7. Execute Workflow → WF3（channels: wechat + desktop）
-8. Write File 更新 `state.json`（jobs 部分 + 当日简报已发标记）
+8. Write File 更新 `state-jobs.json`（jobs 部分）
 
 简报内容上限：微信 markdown 长文；桌面 Toast 只放标题 + 前 6 行摘要。
 
@@ -125,7 +125,7 @@ Windows 主机
    - `enabled=false` 跳过
 3. 去重键：`reminderId + "@" + 本次应触发时间(ISO)`
 4. 组装短消息 → Execute WF3（channels 按 reminders[].channels，默认双通道）
-5. Write File 更新 state：`lastReminderCheck`、`sentReminders`
+5. Write File 更新 `state-reminders.json`：`lastReminderCheck`、`sentReminders`
 
 ### 5.3 WF3 通知子流程
 
@@ -141,6 +141,12 @@ Windows 主机
    - Header：`X-Auth: <env TOAST_BRIDGE_SECRET>`
    - `retryOnFail: true`（3 次）、`continueOnFail: true`
 3. 合并结果 → Write File `data/logs/YYYY-MM-DDTHH-mm-ss.json`（记录成功/失败与原因）
+
+### 5.4 WF4 错误告警（兜底）
+
+触发：Error Trigger（被指定为 WF1/WF2 的错误工作流）
+
+流程：Error Trigger → HTTP 桌面通知（标题含工作流名与错误信息；仅桌面通道，避免与推送通道同源导致递归失败）。若桌面通知也失败，执行记录本身留在 n8n 执行历史中。
 
 ## 6. 数据结构
 
@@ -168,7 +174,6 @@ Windows 主机
 ```json
 {
   "watchCompanies": ["腾讯", "字节跳动", "阿里巴巴", "美团", "网易", "百度", "华为", "小米", "京东", "快手", "拼多多", "滴滴", "小红书", "哔哩哔哩", "大疆", "米哈游"],
-  "tencentProjectIds": [2, 1],
   "catchUpHours": 24,
   "timezone": "Asia/Shanghai"
 }
@@ -178,14 +183,16 @@ Windows 主机
 - `watchCompanies` 为模糊匹配：牛客公司名包含该字符串即命中（如「腾讯」可命中「腾讯科技」）
 - 简报推送时间（08:00 / 12:30）在 WF1 的 Schedule Trigger 中设置，修改需在 n8n 界面调整，不在此文件
 
-### 6.3 `data/state.json`（工作流维护，勿手改）
+### 6.3 状态文件（工作流维护，勿手改）
+
+拆分为两个文件，避免 WF1 与 WF2 同时运行互相覆盖。
+
+`data/state-jobs.json`（WF1 使用）：
 
 ```json
 {
   "version": 1,
   "initialized": true,
-  "lastReminderCheck": "2026-12-04T12:30:00+08:00",
-  "sentReminders": { "hw-1205@2026-12-05T23:59:00+08:00": "2026-12-05T23:59:10+08:00" },
   "sentJobs": {
     "tencent": { "1282707398326592512": "2026-12-04T08:00:00+08:00" },
     "nowcoder": { "898_1786464000000": "2026-12-04T08:00:00+08:00" }
@@ -193,7 +200,17 @@ Windows 主机
 }
 ```
 
-清理规则：`sentReminders` / `sentJobs` 中超过 60 天的记录在每次简报运行时清除。
+`data/state-reminders.json`（WF2 使用）：
+
+```json
+{
+  "version": 1,
+  "lastReminderCheck": "2026-12-04T12:30:00+08:00",
+  "sentReminders": { "hw-1205@2026-12-05T23:59:00+08:00": "2026-12-05T23:59:10+08:00" }
+}
+```
+
+清理规则：超过 60 天的岗位记录在每次简报运行时清除；超过 60 天的提醒记录在每次提醒检查时清除。
 
 ## 7. 通知桥设计（PowerShell）
 
@@ -201,7 +218,7 @@ Windows 主机
 - 监听 `http://0.0.0.0:8787/notify`（Docker 容器需经 `host.docker.internal` 访问主机，故不能只绑 127.0.0.1）
 - 鉴权：`X-Auth` 请求头必须等于 `TOAST_BRIDGE_SECRET`（与 `.env` 一致），否则 401
 - 弹窗：优先使用 Windows Runtime Toast API（PowerShell 5.1 原生，含 AppID 注册）；若失败回退到 `BurntToast` 模块；再失败回退 `msg.exe`
-- 开机自启：任务计划程序，用户登录时启动，隐藏窗口
+- 开机自启：VBS 启动脚本放入用户「启动」文件夹（无需管理员权限），隐藏窗口启动 PowerShell 脚本
 - 健康检查：`GET /health` 返回 200
 
 ## 8. 部署与配置
@@ -227,6 +244,7 @@ Windows 主机
 - 数据文件缺失/损坏：Code 节点 try/catch，简报标注「todos.json 无法解析」
 - n8n 容器：`restart: unless-stopped`
 - 发送结果全部落盘 `data/logs/`
+- 工作流级兜底：WF4（Error Trigger）绑定为 WF1/WF2 的错误工作流，仅走桌面通知通道，避免递归
 
 ## 10. 安全
 
@@ -249,6 +267,7 @@ Windows 主机
 
 - 需要电脑开机且 Docker Desktop 运行；关机期间错过的简报不补发（提醒可补发 ≤ catchUpHours）
 - 数据源为第三方公开页面/API，接口变更需维护适配器
+- 腾讯岗位一次请求 `pageSize=1000`（当前 879 条），未来超过 1000 条需加分页
 - 牛客仅取第 1 页（最新 20 条日程），如需更全可加翻页
 - 南理工就业网接口未验证，可能替换为替代源
 - PushPlus 免费额度 200 条/天，当前用量远低于上限
