@@ -1,8 +1,13 @@
 # 运行时数据与密钥，不入库
 .env
-data/
 n8n_data/
-logs/
+data/state-jobs.json
+data/state-reminders.json
+data/toast-server.log
+data/*.bak
+data/logs/*
+!data/logs/.gitkeep
+workflows/*.final.json
 
 # 系统杂物
 .DS_Store
