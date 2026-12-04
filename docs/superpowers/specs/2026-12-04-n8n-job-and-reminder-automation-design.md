@@ -226,8 +226,8 @@ Windows 主机
 1. **Docker Desktop**：安装（WSL2 后端），开启开机启动；国内网络下配置镜像加速
 2. **n8n 容器**：`compose.yaml`
    - image：`n8nio/n8n`（拉不动则用镜像站）
-   - ports：`5678:5678`
-   - env：`TZ=Asia/Shanghai`、`GENERIC_TIMEZONE=Asia/Shanghai`、`N8N_ENCRYPTION_KEY`、`N8N_SECURE_COOKIE=false`（本地 HTTP）、`PUSHPLUS_TOKEN`（来自 .env）、`TOAST_BRIDGE_SECRET`（来自 .env）
+   - ports：`127.0.0.1:5678:5678`（仅本机）
+   - env：`TZ=Asia/Shanghai`、`GENERIC_TIMEZONE=Asia/Shanghai`、`N8N_ENCRYPTION_KEY`（必需）、`N8N_SECURE_COOKIE=false`（本地 HTTP）、`PUSHPLUS_TOKEN`（来自 .env）、`TOAST_BRIDGE_SECRET`（来自 .env）、`N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false`（Windows 挂载）、`N8N_RESTRICT_FILE_ACCESS_TO=/data`（允许读写数据目录）、`NODES_EXCLUDE=["n8n-nodes-base.localFileTrigger"]`（启用 Execute Command，保留 LocalFileTrigger 禁用）
    - volumes：`./data:/data`、`./n8n_data:/home/node/.n8n`
    - `restart: unless-stopped`
 3. **PushPlus**：用户微信扫码注册 → 复制 token → 写入 `.env`
@@ -251,7 +251,7 @@ Windows 主机
 - PushPlus token、通知桥密钥放 `.env`，`.gitignore` 排除；不写入工作流 JSON
 - 通知桥校验共享密钥；监听 0.0.0.0 的暴露面仅为局域网，风险可接受（只弹通知）
 - 不抓取需要登录的页面，不使用用户 Cookie
-- n8n 仅本机访问，不上公网
+- n8n 端口仅绑定 127.0.0.1，不上公网
 
 ## 11. 测试与验收
 

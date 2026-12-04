@@ -5,6 +5,7 @@ data/state-jobs.json
 data/state-reminders.json
 data/toast-server.log
 data/*.bak
+data/*.tmp
 data/logs/*
 !data/logs/.gitkeep
 workflows/*.final.json

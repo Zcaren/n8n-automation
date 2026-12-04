@@ -111,7 +111,7 @@ Expected: `version` 同时输出 Client 与 Server；hello-world 输出 "Hello f
 若 `docker pull` 超时：Docker Desktop → Settings → Docker Engine，加入镜像加速后 Apply & restart：
 ```json
 {
-  "registry-mirrors": ["https://docker.1ms.run"]
+  "registry-mirrors": ["https://docker.1ms.run", "https://docker.m.daocloud.io", "https://docker.xuanyuan.me"]
 }
 ```
 Expected: 重启后能拉取 `n8nio/n8n`。
@@ -137,18 +137,25 @@ services:
     container_name: n8n
     restart: unless-stopped
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     environment:
       - TZ=Asia/Shanghai
       - GENERIC_TIMEZONE=Asia/Shanghai
       - N8N_SECURE_COOKIE=false
-      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - 'N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY missing in .env}'
       - PUSHPLUS_TOKEN=${PUSHPLUS_TOKEN}
-      - TOAST_BRIDGE_SECRET=${TOAST_BRIDGE_SECRET}
+      - 'TOAST_BRIDGE_SECRET=${TOAST_BRIDGE_SECRET:?TOAST_BRIDGE_SECRET missing in .env}'
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
+      - N8N_RESTRICT_FILE_ACCESS_TO=/data
+      - 'NODES_EXCLUDE=["n8n-nodes-base.localFileTrigger"]'
     volumes:
       - ./n8n_data:/home/node/.n8n
       - ./data:/data
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
 ```
 
 - [ ] **Step 2: 写 .env.example**
@@ -211,6 +218,7 @@ data/state-jobs.json
 data/state-reminders.json
 data/toast-server.log
 data/*.bak
+data/*.tmp
 data/logs/*
 !data/logs/.gitkeep
 workflows/*.final.json
