@@ -1,0 +1,66 @@
+{
+  "name": "WF0 通知测试（手动）",
+  "nodes": [
+    {
+      "id": "a0000000-0000-4000-8000-000000000001",
+      "name": "手动执行",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000002",
+      "name": "测试内容",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [220, 0],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "s0000000-0000-4000-8000-000000000001", "name": "title", "value": "🧪 通知测试", "type": "string" },
+            { "id": "s0000000-0000-4000-8000-000000000002", "name": "markdown", "value": "## 通知测试\n\n这是一条来自 n8n 的测试消息。", "type": "string" },
+            { "id": "s0000000-0000-4000-8000-000000000003", "name": "shortText", "value": "通知测试：微信与桌面双通道。", "type": "string" },
+            { "id": "s0000000-0000-4000-8000-000000000004", "name": "channels", "value": "wechat,desktop", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000003",
+      "name": "调用 WF3",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [460, 0],
+      "parameters": {
+        "workflowId": { "__rl": true, "mode": "id", "value": "__WF3_ID__" },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "markdown": "={{ $json.markdown }}",
+            "shortText": "={{ $json.shortText }}",
+            "channels": "={{ $json.channels }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            { "id": "title", "displayName": "title", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "markdown", "displayName": "markdown", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "shortText", "displayName": "shortText", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "channels", "displayName": "channels", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "手动执行": { "main": [[{ "node": "测试内容", "type": "main", "index": 0 }]] },
+    "测试内容": { "main": [[{ "node": "调用 WF3", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Shanghai" }
+}

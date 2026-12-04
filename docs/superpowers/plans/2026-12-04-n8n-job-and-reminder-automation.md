@@ -111,7 +111,7 @@ Expected: `version` 同时输出 Client 与 Server；hello-world 输出 "Hello f
 若 `docker pull` 超时：Docker Desktop → Settings → Docker Engine，加入镜像加速后 Apply & restart：
 ```json
 {
-  "registry-mirrors": ["https://docker.1ms.run", "https://docker.m.daocloud.io", "https://docker.xuanyuan.me"]
+  "registry-mirrors": ["https://docker.m.daocloud.io", "https://docker.xuanyuan.me", "https://docker.1ms.run"]
 }
 ```
 Expected: 重启后能拉取 `n8nio/n8n`。

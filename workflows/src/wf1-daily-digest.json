@@ -1,0 +1,246 @@
+{
+  "name": "WF1 每日求职简报",
+  "nodes": [
+    {
+      "id": "a3000000-0000-4000-8000-000000000001",
+      "name": "每天两次",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [0, -160],
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 8 * * *" },
+            { "field": "cronExpression", "expression": "30 12 * * *" }
+          ]
+        },
+        "misfirePolicy": "coalesce"
+      }
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000002",
+      "name": "手动执行",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 100],
+      "parameters": {}
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000003",
+      "name": "读取数据",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [240, -30],
+      "parameters": {
+        "command": "printf '{\"config\":'; cat /data/config.json; printf ',\"todos\":'; cat /data/todos.json; printf ',\"state\":'; cat /data/state-jobs.json 2>/dev/null || printf 'null'; printf '}'"
+      }
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000004",
+      "name": "解析输入",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, -30],
+      "parameters": {
+        "jsCode": "__CODE:WF1_INPUT__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 解析一次性读取的三份 CLI 输出并容错 BOM",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000005",
+      "name": "腾讯岗位",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [720, -200],
+      "parameters": {
+        "method": "POST",
+        "url": "https://join.qq.com/api/v1/position/searchPosition",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36" },
+            { "name": "Referer", "value": "https://join.qq.com/post.html" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { pageIndex: 1, pageSize: 1000, keyword: '' } }}",
+        "options": { "timeout": 20000 }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "notes": "Why HTTP: 腾讯校招无 n8n 官方节点；实测一次请求返回全部 879 个岗位",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000007",
+      "name": "整理腾讯",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, -120],
+      "parameters": {
+        "jsCode": "__CODE:WF1_TENCENT__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 标准化岗位字段、按 postId 去重并标记数据源健康状态",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000008",
+      "name": "牛客日程",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [720, 200],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.nowcoder.com/jobs/school/schedule",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36" },
+            { "name": "Referer", "value": "https://www.nowcoder.com/jobs/school/schedule" }
+          ]
+        },
+        "options": {
+          "response": { "response": { "responseFormat": "text" } },
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "notes": "Why HTTP: 牛客无 n8n 官方节点",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000009",
+      "name": "解析牛客",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 200],
+      "parameters": {
+        "jsCode": "__CODE:WF1_NOWCODER__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 从 SSR HTML 中提取 __INITIAL_STATE__ JSON，无现成节点可做",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-00000000000e",
+      "name": "汇总数据",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [1200, 140],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "a3000000-0000-4000-8000-00000000000a",
+      "name": "组装简报",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 40],
+      "parameters": {
+        "jsCode": "__CODE:WF1_DIGEST__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 组合三路输入做去重、基线判断与 Markdown 组装",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-00000000000b",
+      "name": "发送简报",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [1440, 40],
+      "parameters": {
+        "workflowId": { "__rl": true, "mode": "id", "value": "__WF3_ID__" },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.notification.title }}",
+            "markdown": "={{ $json.notification.markdown }}",
+            "shortText": "={{ $json.notification.shortText }}",
+            "channels": "={{ Array.isArray($json.notification.channels) ? $json.notification.channels.join(',') : 'wechat,desktop' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            { "id": "title", "displayName": "title", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "markdown", "displayName": "markdown", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "shortText", "displayName": "shortText", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "channels", "displayName": "channels", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a3000000-0000-4000-8000-00000000000c",
+      "name": "生成岗位状态",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [1680, 40],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "nextStateJson",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "a3000000-0000-4000-8000-00000000000d",
+      "name": "写入岗位状态",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [1880, 40],
+      "parameters": {
+        "operation": "write",
+        "fileName": "/data/state-jobs.json",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "每天两次": { "main": [[{ "node": "读取数据", "type": "main", "index": 0 }]] },
+    "手动执行": { "main": [[{ "node": "读取数据", "type": "main", "index": 0 }]] },
+    "读取数据": { "main": [[{ "node": "解析输入", "type": "main", "index": 0 }]] },
+    "解析输入": {
+      "main": [[
+        { "node": "腾讯岗位", "type": "main", "index": 0 },
+        { "node": "牛客日程", "type": "main", "index": 0 }
+      ]]
+    },
+    "腾讯岗位": {
+      "main": [
+        [{ "node": "整理腾讯", "type": "main", "index": 0 }],
+        [{ "node": "整理腾讯", "type": "main", "index": 0 }]
+      ]
+    },
+    "整理腾讯": { "main": [[{ "node": "汇总数据", "type": "main", "index": 0 }]] },
+    "牛客日程": {
+      "main": [
+        [{ "node": "解析牛客", "type": "main", "index": 0 }],
+        [{ "node": "解析牛客", "type": "main", "index": 0 }]
+      ]
+    },
+    "解析牛客": { "main": [[{ "node": "汇总数据", "type": "main", "index": 1 }]] },
+    "汇总数据": { "main": [[{ "node": "组装简报", "type": "main", "index": 0 }]] },
+    "组装简报": {
+      "main": [[
+        { "node": "发送简报", "type": "main", "index": 0 },
+        { "node": "生成岗位状态", "type": "main", "index": 0 }
+      ]]
+    },
+    "生成岗位状态": { "main": [[{ "node": "写入岗位状态", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Shanghai" }
+}

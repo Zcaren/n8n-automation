@@ -1,0 +1,42 @@
+{
+  "name": "WF4 工作流错误告警",
+  "nodes": [
+    {
+      "id": "a4000000-0000-4000-8000-000000000001",
+      "name": "工作流出错",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "a4000000-0000-4000-8000-000000000002",
+      "name": "桌面告警",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [240, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8787/notify",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-Auth", "value": "={{ $env.TOAST_BRIDGE_SECRET }}" }]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { title: '⚠️ n8n 工作流出错', message: (($json.workflow && $json.workflow.name) || '未知工作流') + '：' + (($json.execution && $json.execution.lastNodeExecuted) || '') + ' — ' + (($json.execution && $json.execution.error && $json.execution.error.message) || '未知错误') } }}",
+        "options": { "timeout": 10000 }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Why HTTP: 仅桌面通道，避免与 PushPlus 同通道递归",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "工作流出错": { "main": [[{ "node": "桌面告警", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Shanghai" }
+}
