@@ -287,3 +287,11 @@ Windows 主机
 3. M3 WF3 + WF2：提醒可用
 4. M4 WF1：简报可用
 5. M5 验收与基线初始化
+
+## 15. 实现备注（2026-12-04）
+
+- n8n 实际版本 3.4.4；3.x 使用 publish 生命周期，子工作流先发布。
+- 状态文件写入使用 Convert to File → Read/Write Files from Disk（base64 命令行会截断大 JSON）。
+- WF1 增加 Merge(append) 合并腾讯/牛客两路数据，确保组装只执行一次。
+- Docker Hub 直连不可用，镜像通过 crane + DaoCloud 导出后 docker load。
+- 详细偏离记录见实现计划文档末尾「实施记录与计划偏离」。

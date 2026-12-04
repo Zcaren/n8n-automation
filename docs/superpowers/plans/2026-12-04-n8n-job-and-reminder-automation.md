@@ -2636,3 +2636,17 @@ git commit -m "docs: 使用说明与验收清单"
 - 牛客只取第 1 页（最新 20 条日程）。
 - 南理工就业网 91job 接口未接入（v1.1 研究）；当前简报数据源为腾讯 + 牛客。
 - PushPlus 免费额度 200 条/天，用量远低于上限。
+
+## 实施记录与计划偏离（2026-12-04）
+
+实际执行中根据环境与 n8n 3.4.4 的行为做了以下调整（均已验证）：
+
+1. **n8n 版本**：实际为 3.4.4；3.x 用 `POST /api/v1/workflows/{id}/publish` 代替旧的 activate，且被引用的子工作流必须先发布，否则父工作流发布报 400。
+2. **镜像获取**：Docker Hub 直连不可用，镜像站拉取会在最后几层卡住（Docker 29 兼容问题）。最终用 `crane pull docker.m.daocloud.io/n8nio/n8n:latest` + `docker load` 完成。
+3. **状态文件写入**：原计划的 base64 + Execute Command 方案会因命令长度截断（`base64: truncated input`），改为原生的 Convert to File (toText) → Read/Write Files from Disk (write)。
+4. **WF1 数据合并**：Code 节点多条输入连线会被 n8n 分别触发，改为 Merge(append, 2 输入) 合并腾讯/牛客两路后只执行一次组装。
+5. **工作流创建方式**：用户选择 API Key 不落盘，因此通过 n8n Public API（curl + 临时 key）创建/更新，未使用 n8n-mcp 管理工具（需重启会话加载）。
+6. **子代理限制**：本会话子代理无法写文件（auto mode 安全检查不可用），实现由主会话完成，子代理用于规格与代码质量审查。
+7. **PushPlus**：截至本文档更新时尚未配置 token，微信通道待用户扫码后补上；桌面通道已全链路验证。
+8. **错误工作流**：WF4 已通过 `settings.errorWorkflow` 绑定到 WF1/WF2；n8n 的错误工作流只对生产/定时执行触发，手动执行不触发。
+9. **测试命令**：`node --test tests/lib/` 在 Node 24 下把目录当测试文件，改用 `node --test tests/lib/*.test.js`。
