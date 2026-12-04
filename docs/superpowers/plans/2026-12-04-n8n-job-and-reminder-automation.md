@@ -2650,3 +2650,5 @@ git commit -m "docs: 使用说明与验收清单"
 7. **PushPlus**：截至本文档更新时尚未配置 token，微信通道待用户扫码后补上；桌面通道已全链路验证。
 8. **错误工作流**：WF4 已通过 `settings.errorWorkflow` 绑定到 WF1/WF2；n8n 的错误工作流只对生产/定时执行触发，手动执行不触发。
 9. **测试命令**：`node --test tests/lib/` 在 Node 24 下把目录当测试文件，改用 `node --test tests/lib/*.test.js`。
+10. **简报改为岗位精选（用户 2026-12-04 追加需求）**：WF1 新增 `筛选代表`（按 `config.digest.priorityTitles/preferKeywords` 打分，默认 5 条）→ `岗位详情`（GET `/api/v1/jobDetails/getJobDetailsByPostId?postId=...`）→ `整理详情`（按 postId 配对，`desc/request` 为空时回退 `topicDetail/topicRequirement`）→ Merge 汇总；简报只展示精选岗位的职责与要求（截断 120/180 字）。
+11. **PushPlus 绑定**：用户关注公众号后打通，发送日志 `code 200`；此前「接收用户未关注公众号」为绑定未生效。

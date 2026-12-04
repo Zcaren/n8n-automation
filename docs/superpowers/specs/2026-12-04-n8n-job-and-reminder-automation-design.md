@@ -294,4 +294,6 @@ Windows 主机
 - 状态文件写入使用 Convert to File → Read/Write Files from Disk（base64 命令行会截断大 JSON）。
 - WF1 增加 Merge(append) 合并腾讯/牛客两路数据，确保组装只执行一次。
 - Docker Hub 直连不可用，镜像通过 crane + DaoCloud 导出后 docker load。
+- 简报按用户追加需求改为「岗位精选」：WF1 增加筛选代表/岗位详情/整理详情分支，默认 5 条，附带职责与要求（详情接口 `getJobDetailsByPostId`）。
+- PushPlus 已打通，微信发送日志 `code 200`。
 - 详细偏离记录见实现计划文档末尾「实施记录与计划偏离」。
