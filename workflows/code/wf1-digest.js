@@ -2,6 +2,7 @@ const inputItem = $('解析输入').first().json;
 const items = $input.all().map((i) => i.json);
 const tencentItem = items.find((i) => i._source === 'tencent') || { jobs: [], ok: false };
 const nowcoderItem = items.find((i) => i._source === 'nowcoder') || { schedules: [], ok: false };
+const detailsItem = items.find((i) => i._source === 'details') || { details: [] };
 const nowMs = Date.now();
 
 const diff = diffJobs({
@@ -14,7 +15,8 @@ const diff = diffJobs({
 
 const todayReminders = computeTodayReminders(inputItem.reminders || [], nowMs);
 const digest = buildDigest({
-  tencentDiff: diff.newTencent,
+  tencentPreview: detailsItem.details || [],
+  newTencentCount: diff.newTencent.length,
   nowcoderDiff: diff.newNowcoder,
   todayReminders,
   sourceStatus: {

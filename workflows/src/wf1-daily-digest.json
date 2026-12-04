@@ -132,6 +132,67 @@
       "notesInFlow": true
     },
     {
+      "id": "a3000000-0000-4000-8000-00000000000f",
+      "name": "筛选代表",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, -280],
+      "parameters": {
+        "jsCode": "__CODE:WF1_SELECT__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 按关键词打分挑选代表岗位（数量与关键词可在 config.json 调整）",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000010",
+      "name": "岗位详情",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [1420, -280],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://join.qq.com/api/v1/jobDetails/getJobDetailsByPostId?postId=' + $json.postId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36" },
+            { "name": "Referer", "value": "https://join.qq.com/post.html" }
+          ]
+        },
+        "options": { "timeout": 15000 }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "notes": "Why HTTP: 腾讯岗位详情无 n8n 官方节点",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000011",
+      "name": "整理详情",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1640, -280],
+      "parameters": {
+        "jsCode": "__CODE:WF1_DETAILS__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 将详情响应按 postId 与精选岗位配对",
+      "notesInFlow": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000012",
+      "name": "汇总全部",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [1420, 140],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
       "id": "a3000000-0000-4000-8000-00000000000e",
       "name": "汇总数据",
       "type": "n8n-nodes-base.merge",
@@ -225,7 +286,20 @@
         [{ "node": "整理腾讯", "type": "main", "index": 0 }]
       ]
     },
-    "整理腾讯": { "main": [[{ "node": "汇总数据", "type": "main", "index": 0 }]] },
+    "整理腾讯": {
+      "main": [[
+        { "node": "汇总数据", "type": "main", "index": 0 },
+        { "node": "筛选代表", "type": "main", "index": 0 }
+      ]]
+    },
+    "筛选代表": { "main": [[{ "node": "岗位详情", "type": "main", "index": 0 }]] },
+    "岗位详情": {
+      "main": [
+        [{ "node": "整理详情", "type": "main", "index": 0 }],
+        [{ "node": "整理详情", "type": "main", "index": 0 }]
+      ]
+    },
+    "整理详情": { "main": [[{ "node": "汇总全部", "type": "main", "index": 1 }]] },
     "牛客日程": {
       "main": [
         [{ "node": "解析牛客", "type": "main", "index": 0 }],
@@ -233,7 +307,8 @@
       ]
     },
     "解析牛客": { "main": [[{ "node": "汇总数据", "type": "main", "index": 1 }]] },
-    "汇总数据": { "main": [[{ "node": "组装简报", "type": "main", "index": 0 }]] },
+    "汇总数据": { "main": [[{ "node": "汇总全部", "type": "main", "index": 0 }]] },
+    "汇总全部": { "main": [[{ "node": "组装简报", "type": "main", "index": 0 }]] },
     "组装简报": {
       "main": [[
         { "node": "发送简报", "type": "main", "index": 0 },

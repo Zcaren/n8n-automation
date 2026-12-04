@@ -4,9 +4,18 @@ const { buildDigest } = require('../../lib/digest-core.js');
 
 const T = (s) => Date.parse(s);
 
-test('buildDigest includes sections and counts', () => {
+test('buildDigest renders representative jobs with requirements', () => {
   const d = buildDigest({
-    tencentDiff: [{ title: 'AI应用工程师', project: '实习生', cities: '深圳' }],
+    tencentPreview: [
+      {
+        title: 'AI应用工程师',
+        project: '应届毕业生',
+        cities: '深圳总部 北京 上海',
+        desc: '负责AI应用产品的开发与交付，将大模型能力转化为面向用户的产品功能。',
+        request: '熟练使用AI编程工具，了解RAG技术原理。',
+      },
+    ],
+    newTencentCount: 1,
     nowcoderDiff: [{ name: '腾讯', begin: T('2027-03-01T00:00:00+08:00'), cities: ['深圳', '北京'] }],
     todayReminders: [{ title: '写小说', time: '20:00' }],
     sourceStatus: { '腾讯校招': true, '牛客校招日程': false },
@@ -15,14 +24,18 @@ test('buildDigest includes sections and counts', () => {
   });
   assert.match(d.title, /求职简报/);
   assert.match(d.markdown, /AI应用工程师/);
-  assert.match(d.markdown, /腾讯/);
+  assert.match(d.markdown, /岗位职责/);
+  assert.match(d.markdown, /任职要求/);
+  assert.match(d.markdown, /RAG技术/);
+  assert.match(d.markdown, /今日新增 1 个岗位/);
   assert.match(d.markdown, /⚠️ 牛客校招日程/);
-  assert.match(d.shortText, /腾讯新岗位 1/);
+  assert.match(d.shortText, /精选 1 个/);
 });
 
-test('buildDigest baseline note suppresses job counts', () => {
+test('buildDigest baseline note still shows preview', () => {
   const d = buildDigest({
-    tencentDiff: [],
+    tencentPreview: [{ title: 'Agent开发工程师', project: '应届毕业生', cities: '深圳', desc: '', request: '' }],
+    newTencentCount: 0,
     nowcoderDiff: [],
     todayReminders: [],
     sourceStatus: { '腾讯校招': true, '牛客校招日程': true },
@@ -30,12 +43,13 @@ test('buildDigest baseline note suppresses job counts', () => {
     nowMs: T('2026-12-04T08:00:00+08:00'),
   });
   assert.match(d.markdown, /首次运行/);
-  assert.match(d.shortText, /腾讯新岗位 0/);
+  assert.match(d.markdown, /Agent开发工程师/);
 });
 
 test('buildDigest handles empty content', () => {
   const d = buildDigest({
-    tencentDiff: [],
+    tencentPreview: [],
+    newTencentCount: 0,
     nowcoderDiff: [],
     todayReminders: [],
     sourceStatus: {},
@@ -45,4 +59,19 @@ test('buildDigest handles empty content', () => {
   assert.match(d.markdown, /今天没有待办提醒/);
   assert.match(d.markdown, /暂无新岗位/);
   assert.match(d.markdown, /暂无新日程/);
+});
+
+test('buildDigest truncates long requirement text', () => {
+  const long = '要求'.repeat(500);
+  const d = buildDigest({
+    tencentPreview: [{ title: 'X', project: '', cities: '', desc: long, request: long }],
+    newTencentCount: 0,
+    nowcoderDiff: [],
+    todayReminders: [],
+    sourceStatus: {},
+    baseline: false,
+    nowMs: T('2026-12-04T08:00:00+08:00'),
+  });
+  assert.ok(d.markdown.length < 3000);
+  assert.match(d.markdown, /…/);
 });
