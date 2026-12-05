@@ -3,7 +3,13 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const wf3Id = process.argv[2] || process.env.WF3_ID || '';
-const libFiles = ['sources-core.js', 'reminders-core.js', 'digest-core.js'];
+const libFiles = [
+  'sources-core.js',
+  'reminders-core.js',
+  'digest-core.js',
+  'deadlines-core.js',
+  'notices-core.js',
+];
 const libCode = libFiles
   .map((f) => fs.readFileSync(path.join(root, 'lib', f), 'utf8'))
   .join('\n\n');
