@@ -1,0 +1,36 @@
+name: deadline-push
+
+on:
+  schedule:
+    # 每天 08:05 Asia/Shanghai = 00:05 UTC
+    - cron: '5 0 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: '发送一条测试通知到微信'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deadline-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Send via PushPlus
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          FORCE_TEST: ${{ inputs.test && '1' || '0' }}
+        run: node scripts/cloud-push.mjs

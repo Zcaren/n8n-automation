@@ -1,4 +1,27 @@
 {
   "version": 1,
-  "deadlines": []
+  "deadlines": [
+    {
+      "id": "exam-linear-algebra-w17",
+      "title": "线性代数考试（第17周·暂定周三）",
+      "category": "考试",
+      "due": "2026-12-16T23:59:00+08:00",
+      "remindDays": [10, 7, 3, 1, 0],
+      "detail": "第17周暂定周三（2026-12-16），具体日期/时间待教务通知；确认后更新",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "exam-swimming-w16",
+      "title": "游泳考试（第16周）",
+      "category": "考试",
+      "due": "2026-12-10T23:59:00+08:00",
+      "remindDays": [7, 3, 1, 0],
+      "detail": "第16周周四（2026-12-10），具体时间/地点待通知",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    }
+  ]
 }

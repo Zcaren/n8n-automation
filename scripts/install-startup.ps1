@@ -17,5 +17,11 @@ $logPath = Join-Path $Root "data\toast-server.log"
 $line = 'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ""' +
   $serverPath + '"" -Secret ""' + $secret + '"" -LogFile ""' + $logPath + '""", 0, False'
 Set-Content -Path $vbsPath -Value $line -Encoding ASCII
-
 Write-Host "Startup entry written: $vbsPath"
+
+$summaryVbsPath = Join-Path $startup "n8n-boot-summary.vbs"
+$nodeExe = "C:\Program Files\nodejs\node.exe"
+$summaryScript = Join-Path $Root "scripts\boot-summary.mjs"
+$summaryLine = 'CreateObject("WScript.Shell").Run """' + $nodeExe + '"" ""' + $summaryScript + '""", 0, False'
+Set-Content -Path $summaryVbsPath -Value $summaryLine -Encoding ASCII
+Write-Host "Startup entry written: $summaryVbsPath"
