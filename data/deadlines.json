@@ -22,6 +22,149 @@
       "link": "",
       "channels": ["desktop"],
       "enabled": true
+    },
+    {
+      "id": "learn-python-base",
+      "title": "Python 基础补齐（阶段A验收）",
+      "category": "学习",
+      "due": "2027-01-15T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 A 验收：能写「读文件 → 处理 → 输出」脚本；按学习计划第 7 节 Python 清单",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-algo-30",
+      "title": "算法 30 题（阶段A验收）",
+      "category": "学习",
+      "due": "2027-01-15T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 A 验收：数组 / 哈希 / 链表，跟数据结构课同步，累计 30 题",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-project1",
+      "title": "项目 1 上线（RAG 知识库 Agent，阶段B验收）",
+      "category": "学习",
+      "due": "2027-02-20T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 B 验收：线上可访问 + 50 题评测数据 + README（含架构图/评测/局限）",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-resume-draft",
+      "title": "简历初稿（阶段B验收）",
+      "category": "学习",
+      "due": "2027-02-20T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 B 验收：1 页简历，以项目 1 为主，量化结果",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-lab",
+      "title": "进实验室/竞赛（阶段C验收）",
+      "category": "学习",
+      "due": "2027-06-01T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 C 验收：张老师课题组或 1 个竞赛，有参与记录",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-algo-80",
+      "title": "算法 80 题（阶段C验收）",
+      "category": "学习",
+      "due": "2027-06-01T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 C 验收：累计 80 题，覆盖树 / 二分",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-project2",
+      "title": "项目 2 可演示（Coding Agent，阶段D验收）",
+      "category": "学习",
+      "due": "2027-08-31T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 D 验收：15 个任务成功率 ≥70%，能讲清工具设计与安全边界",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-algo-150",
+      "title": "算法 150 题（阶段E验收）",
+      "category": "学习",
+      "due": "2027-12-31T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 E 验收：累计 150 题，热题 100 熟练",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-resume-final",
+      "title": "简历定稿（阶段E验收）",
+      "category": "学习",
+      "due": "2028-01-31T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 E 验收：简历定稿（项目 2 个 + 实验室/实习 + 技能）",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-tencent-apply",
+      "title": "腾讯暑期实习投递（阶段F主窗口）",
+      "category": "学习",
+      "due": "2028-03-15T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 F 关键节点：内推优先 + 10–20 家；2–3 月是主窗口",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-summer-offer",
+      "title": "暑期实习 offer（阶段F验收）",
+      "category": "学习",
+      "due": "2028-06-01T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 F 验收：至少 5 场面试；拿到暑期实习或明确短板",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-intern-review",
+      "title": "暑期实习转正/复盘（阶段G验收）",
+      "category": "学习",
+      "due": "2028-08-31T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 G 验收：拿到腾讯实习则全力转正；否则日常实习 / 项目 3，不空窗",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
+    },
+    {
+      "id": "learn-autumn-apply",
+      "title": "秋招投递（阶段H）",
+      "category": "学习",
+      "due": "2028-09-10T23:59:00+08:00",
+      "remindDays": [30, 14, 7, 3, 1, 0],
+      "detail": "阶段 H：腾讯 + 华为/中兴 + 其他大厂；项目 + 实习 + 算法 150 题",
+      "link": "",
+      "channels": ["desktop"],
+      "enabled": true
     }
   ]
 }

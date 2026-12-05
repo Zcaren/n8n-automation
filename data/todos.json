@@ -1,6 +1,35 @@
 {
   "reminders": [
-    { "id": "novel-wed", "title": "写小说更新", "repeat": "weekly", "weekday": 3, "time": "20:00", "enabled": true },
-    { "id": "water", "title": "起来喝水活动一下", "repeat": "daily", "time": "15:00", "channels": ["desktop"], "enabled": true }
+    {
+      "id": "novel-wed",
+      "title": "写小说更新",
+      "repeat": "weekly",
+      "weekday": 3,
+      "time": "20:00",
+      "enabled": true
+    },
+    {
+      "id": "water",
+      "title": "起来喝水活动一下",
+      "repeat": "daily",
+      "time": "15:00",
+      "channels": [
+        "desktop"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "weekly-review",
+      "title": "每周复盘（30 分钟）",
+      "repeat": "weekly",
+      "weekday": 7,
+      "time": "20:00",
+      "detail": "本周产出 / 课程压力 / 卡点 / 下周计划",
+      "channels": [
+        "wechat",
+        "desktop"
+      ],
+      "enabled": true
+    }
   ]
 }
