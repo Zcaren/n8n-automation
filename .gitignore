@@ -6,6 +6,7 @@ data/state-reminders.json
 data/state-deadlines.json
 data/state-notices.json
 data/notices-latest.json
+data/*.final.json
 data/toast-server.log
 data/*.bak
 data/*.tmp

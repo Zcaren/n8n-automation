@@ -1,4 +1,4 @@
-param(
+﻿param(
   [int]$Port = 8787,
   [string]$Secret = "",
   [string]$LogFile = "",
@@ -30,6 +30,29 @@ function Show-Toast([string]$title, [string]$message) {
     $texts = $doc.GetElementsByTagName("text")
     $texts.Item(0).InnerText = $title
     $texts.Item(1).InnerText = $message
+    $pageUrl = ""
+    $actionLabel = "查看详情"
+    if ($title -like "*简报*") {
+      $pageUrl = "http://127.0.0.1:$Port/briefing"
+      $actionLabel = "查看完整简报"
+    } elseif ($title -like "*学业*" -or $title -like "*截止*") {
+      $pageUrl = "http://127.0.0.1:$Port/deadlines"
+      $actionLabel = "查看学业日程"
+    } elseif ($title -like "*通知*") {
+      $pageUrl = "http://127.0.0.1:$Port/notices"
+      $actionLabel = "查看通知"
+    }
+    if ($pageUrl) {
+      $doc.DocumentElement.SetAttribute("activationType", "protocol")
+      $doc.DocumentElement.SetAttribute("launch", $pageUrl)
+      $actions = $doc.CreateElement("actions")
+      $action = $doc.CreateElement("action")
+      $action.SetAttribute("content", $actionLabel)
+      $action.SetAttribute("activationType", "protocol")
+      $action.SetAttribute("arguments", $pageUrl)
+      [void]$actions.AppendChild($action)
+      [void]$doc.DocumentElement.AppendChild($actions)
+    }
     $toast = [Windows.UI.Notifications.ToastNotification]::new($doc)
     $appId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
     [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)
@@ -40,7 +63,7 @@ function Show-Toast([string]$title, [string]$message) {
   }
 }
 
-function Send-Response($stream, [int]$status, [string]$body) {
+function Send-Response($stream, [int]$status, [string]$body, [string]$contentType = "application/json; charset=utf-8") {
   $reason = switch ($status) {
     200 { "OK" }
     400 { "Bad Request" }
@@ -49,11 +72,28 @@ function Send-Response($stream, [int]$status, [string]$body) {
     default { "OK" }
   }
   $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
-  $head = "HTTP/1.1 $status $reason`r`nContent-Type: application/json; charset=utf-8`r`nContent-Length: $($bytes.Length)`r`nConnection: close`r`n`r`n"
+  $head = "HTTP/1.1 $status $reason`r`nContent-Type: $contentType`r`nContent-Length: $($bytes.Length)`r`nConnection: close`r`n`r`n"
   $headBytes = [System.Text.Encoding]::ASCII.GetBytes($head)
   $stream.Write($headBytes, 0, $headBytes.Length)
   $stream.Write($bytes, 0, $bytes.Length)
   $stream.Flush()
+}
+
+function Render-View([string]$scriptName) {
+  $nodeExe = "C:\Program Files\nodejs\node.exe"
+  $viewScript = "C:\Users\Mikasa\n8n\scripts\$scriptName"
+  $tmpFile = Join-Path $env:TEMP ("view-" + [guid]::NewGuid().ToString("N") + ".html")
+  & $nodeExe $viewScript $tmpFile 2>$null | Out-Null
+  $html = ""
+  if (Test-Path $tmpFile) {
+    $html = Get-Content -Path $tmpFile -Raw -Encoding UTF8
+    Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue
+  }
+  if (-not $html -or -not $html.Trim()) {
+    $html = "<!doctype html><html><body style='font-family:sans-serif;padding:40px'><h2>页面暂不可用</h2><p>请稍后重试。</p></body></html>"
+  }
+  Write-Log ("[VIEW] " + $scriptName + " served")
+  return $html
 }
 
 $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $Port)
@@ -111,6 +151,12 @@ while ($true) {
 
     if ($method -eq "GET" -and $path -eq "/health") {
       Send-Response $stream 200 '{"ok":true}'
+    } elseif ($method -eq "GET" -and $path -eq "/briefing") {
+      Send-Response $stream 200 (Render-View "briefing-view.mjs") "text/html; charset=utf-8"
+    } elseif ($method -eq "GET" -and $path -eq "/deadlines") {
+      Send-Response $stream 200 (Render-View "deadlines-view.mjs") "text/html; charset=utf-8"
+    } elseif ($method -eq "GET" -and $path -eq "/notices") {
+      Send-Response $stream 200 (Render-View "notices-view.mjs") "text/html; charset=utf-8"
     } elseif ($method -eq "POST" -and $path -eq "/notify") {
       if ($Secret -and $headers["x-auth"] -ne $Secret) {
         Send-Response $stream 401 '{"ok":false,"error":"unauthorized"}'
