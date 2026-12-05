@@ -8,6 +8,7 @@
 - **每天 08:10**：竞赛官网新通知监控（v1 接入数学建模官网），发现新公告推送标题 + 链接。
 - **云端微信推送**：GitHub Actions 每天 08:05 发微信（电脑关机也发）；本地 WF5 只发桌面通知，避免重复。
 - **开机摘要**：登录后自动弹一条「即将到期」桌面提醒，不管几点开机。
+- **AI-Agent 学习计划**：阶段 A–H 的 13 个学习里程碑接入提醒（提前 30/14/7/3/1/0 天）；每周日 20:00 复盘提醒。
 - 数据源故障不阻断：简报里标注「⚠️ 暂不可用」。
 - 错误兜底：WF4 通过桌面通知告警（对定时/生产执行生效）。
 
@@ -89,6 +90,13 @@ curl http://127.0.0.1:8787/health   # 应返回 {"ok":true}
 - `channels`：本地只发桌面（`["desktop"]`）；微信由 GitHub Actions 云端发送，避免重复
 - 看板：http://127.0.0.1:8787/deadlines
 - **修改后记得 commit + push** 到 GitHub（`git add data/deadlines.json && git commit -m "update deadlines" && git push`），云端才会读到最新清单
+
+### AI-Agent 学习计划
+
+- 路线文档：`C:\Users\Mikasa\Desktop\Legend\AI-Agent学习路线.md`（v3.0）
+- 阶段 A–H 的 13 个里程碑已作为 `category: "学习"` 录入 `data/deadlines.json`，提前 30/14/7/3/1/0 天提醒
+- 每周日 20:00 由 WF2 发「每周复盘（30 分钟）」提醒（`data/todos.json` 的 `weekly-review`）
+- 修改里程碑同样编辑 `data/deadlines.json` 并 commit + push
 
 ### 维护通知源
 
