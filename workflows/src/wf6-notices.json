@@ -1,0 +1,211 @@
+{
+  "name": "WF6 竞赛通知监控",
+  "nodes": [
+    {
+      "id": "a6000000-0000-4000-8000-000000000001",
+      "name": "每天0810",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [0, -120],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "10 8 * * *" }]
+        },
+        "misfirePolicy": "coalesce"
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000002",
+      "name": "手动执行",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 80],
+      "parameters": {}
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000003",
+      "name": "读取配置",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [240, 0],
+      "parameters": {
+        "command": "printf '{\"sources\":'; cat /data/sources.json 2>/dev/null || printf 'null'; printf ',\"state\":'; cat /data/state-notices.json 2>/dev/null || printf 'null'; printf ',\"latest\":'; cat /data/notices-latest.json 2>/dev/null || printf 'null'; printf '}'"
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000004",
+      "name": "解析配置",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0],
+      "parameters": {
+        "jsCode": "const raw = ($input.first().json.stdout || '').replace(/\\uFEFF/g, '');\nlet data;\ntry {\n  data = JSON.parse(raw);\n} catch (e) {\n  throw new Error('读取通知配置失败：' + e.message);\n}\nconst sourcesFile = data.sources || {};\nconst sources = Array.isArray(sourcesFile.sources) ? sourcesFile.sources : Array.isArray(sourcesFile) ? sourcesFile : [];\nreturn [{ json: { sources: { version: 1, sources }, state: data.state || null, latest: data.latest || null } }];",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000005",
+      "name": "拆分源",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [620, 0],
+      "parameters": {
+        "fieldToSplitOut": "sources.sources",
+        "options": { "include": "allOtherFields" }
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000006",
+      "name": "抓取页面",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [800, 0],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": { "timeout": 20000 }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000007",
+      "name": "解析并汇总",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 0],
+      "parameters": {
+        "jsCode": "__CODE:WF6_NOTICES__",
+        "mode": "runOnceForAllItems"
+      },
+      "notes": "Why Code: 按源解析 HTML 并跨运行去重，无原生节点可组合",
+      "notesInFlow": true
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000008",
+      "name": "有新通知",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1200, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "c6000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.newCount > 0 }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000009",
+      "name": "发送通知",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [1440, -120],
+      "parameters": {
+        "workflowId": { "__rl": true, "mode": "id", "value": "__WF3_ID__" },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.notification.title }}",
+            "markdown": "={{ $json.notification.markdown }}",
+            "shortText": "={{ $json.notification.shortText }}",
+            "channels": "={{ Array.isArray($json.notification.channels) ? $json.notification.channels.join(',') : 'wechat,desktop' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            { "id": "title", "displayName": "title", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "markdown", "displayName": "markdown", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "shortText", "displayName": "shortText", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "channels", "displayName": "channels", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000010",
+      "name": "生成通知状态",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [1440, 100],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "nextStateJson",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000011",
+      "name": "写入通知状态",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [1660, 100],
+      "parameters": {
+        "operation": "write",
+        "fileName": "/data/state-notices.json",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000012",
+      "name": "生成看板数据",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [1440, 300],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "latestJson",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "a6000000-0000-4000-8000-000000000013",
+      "name": "写入看板数据",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [1660, 300],
+      "parameters": {
+        "operation": "write",
+        "fileName": "/data/notices-latest.json",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "每天0810": { "main": [[{ "node": "读取配置", "type": "main", "index": 0 }]] },
+    "手动执行": { "main": [[{ "node": "读取配置", "type": "main", "index": 0 }]] },
+    "读取配置": { "main": [[{ "node": "解析配置", "type": "main", "index": 0 }]] },
+    "解析配置": { "main": [[{ "node": "拆分源", "type": "main", "index": 0 }]] },
+    "拆分源": { "main": [[{ "node": "抓取页面", "type": "main", "index": 0 }]] },
+    "抓取页面": { "main": [[{ "node": "解析并汇总", "type": "main", "index": 0 }]] },
+    "解析并汇总": {
+      "main": [[
+        { "node": "有新通知", "type": "main", "index": 0 },
+        { "node": "生成通知状态", "type": "main", "index": 0 },
+        { "node": "生成看板数据", "type": "main", "index": 0 }
+      ]]
+    },
+    "有新通知": {
+      "main": [
+        [{ "node": "发送通知", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "生成通知状态": { "main": [[{ "node": "写入通知状态", "type": "main", "index": 0 }]] },
+    "生成看板数据": { "main": [[{ "node": "写入看板数据", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Shanghai" }
+}
