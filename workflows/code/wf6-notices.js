@@ -1,4 +1,4 @@
-const cfg = $('读取配置').first().json || {};
+const cfg = $('解析配置').first().json || {};
 const sourcesFile = cfg.sources || {};
 const sources = Array.isArray(sourcesFile.sources)
   ? sourcesFile.sources
