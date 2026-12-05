@@ -6,6 +6,8 @@
 - **每 10 分钟**：检查 `data/todos.json`，到期提醒即时推送（支持 once / daily / weekly）。
 - **每天 08:05**：学业截止多级提醒（T-7 / T-3 / T-1 / 当天），覆盖作业、考试、竞赛报名、保研节点。
 - **每天 08:10**：竞赛官网新通知监控（v1 接入数学建模官网），发现新公告推送标题 + 链接。
+- **云端微信推送**：GitHub Actions 每天 08:05 发微信（电脑关机也发）；本地 WF5 只发桌面通知，避免重复。
+- **开机摘要**：登录后自动弹一条「即将到期」桌面提醒，不管几点开机。
 - 数据源故障不阻断：简报里标注「⚠️ 暂不可用」。
 - 错误兜底：WF4 通过桌面通知告警（对定时/生产执行生效）。
 
@@ -21,6 +23,8 @@
   - **WF5 学业截止提醒**：Schedule 08:05 + 手动触发；读 `data/deadlines.json` 做多级提醒
   - **WF6 竞赛通知监控**：Schedule 08:10 + 手动触发；抓取 `data/sources.json` 中的竞赛官网新公告
   - **WF0 通知测试（手动）**：用于单独测试通知链路
+- **云端**：GitHub 私有仓库 `Zcaren/n8n-automation`，Actions 工作流 `deadline-push`（每天 08:05 微信推送）
+- **开机摘要**：启动文件夹 `n8n-boot-summary.vbs`（登录后执行 `scripts/boot-summary.mjs`）
 
 ## 常用操作
 
@@ -73,7 +77,7 @@ curl http://127.0.0.1:8787/health   # 应返回 {"ok":true}
       "remindDays": [7, 3, 1, 0],
       "detail": "地点：第四教学楼",
       "link": "",
-      "channels": ["wechat", "desktop"],
+      "channels": ["desktop"],
       "enabled": true
     }
   ]
@@ -82,7 +86,9 @@ curl http://127.0.0.1:8787/health   # 应返回 {"ok":true}
 
 - `category`：作业 / 考试 / 竞赛 / 保研 / 其他
 - `remindDays`：提前提醒天数，默认 `[7, 3, 1, 0]`；同一截止的同一阶段只提醒一次
+- `channels`：本地只发桌面（`["desktop"]`）；微信由 GitHub Actions 云端发送，避免重复
 - 看板：http://127.0.0.1:8787/deadlines
+- **修改后记得 commit + push** 到 GitHub（`git add data/deadlines.json && git commit -m "update deadlines" && git push`），云端才会读到最新清单
 
 ### 维护通知源
 
@@ -143,6 +149,7 @@ docker compose up -d --force-recreate n8n
 - **拉镜像卡住**：本机网络直连 Docker Hub 不稳定，使用镜像加速或 `crane` 导出再 `docker load`。
 - **简报没按时来**：确认 WF1 处于 Active（Published）；电脑睡眠期间错过的定时由 misfirePolicy=coalesce 在恢复后补跑一次。
 - **学业/通知看板打不开**：`curl http://127.0.0.1:8787/health`；不行则重新运行启动 VBS；Node 脚本在 `scripts/*-view.mjs`。
+- **云端微信没发**：GitHub → Actions → `deadline-push` 查看运行记录；确认仓库 Secrets 里有 `PUSHPLUS_TOKEN`；仓库连续 60 天无活动时定时任务会被 GitHub 暂停，手动 Run 一次即可恢复。
 
 ## 已知限制
 
@@ -152,3 +159,4 @@ docker compose up -d --force-recreate n8n
 - PushPlus 免费额度 200 条/天。
 - 教务处 / 学院官网有 WAF 反爬，无法自动抓取；考试、作业日期需手动维护在 `data/deadlines.json`。
 - 通知监控 v1 仅数学建模官网；新增源需要补解析器。
+- GitHub Actions 定时可能有几分钟延迟；云端只发微信，桌面提醒由本地负责。
