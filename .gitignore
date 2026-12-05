@@ -8,6 +8,7 @@ data/state-notices.json
 data/notices-latest.json
 data/*.final.json
 data/toast-server.log
+data/boot-summary.log
 data/*.bak
 data/*.tmp
 data/logs/*

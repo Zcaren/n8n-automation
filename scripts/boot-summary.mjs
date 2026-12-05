@@ -1,6 +1,6 @@
 // 开机摘要：登录后读取 deadlines.json，向桌面通知桥发送一条「即将到期」提醒。
 // 不依赖 n8n/Docker，只依赖本地通知桥（127.0.0.1:8787）。
-import { readFileSync } from 'node:fs';
+import { readFileSync, appendFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -8,6 +8,15 @@ const { computeDaysLeft } = require('../lib/deadlines-core.js');
 
 const NOTIFY_URL = 'http://127.0.0.1:8787/notify';
 const MAX_ITEMS = 5;
+
+function log(line) {
+  const text = `[${new Date().toISOString()}] ${line}\n`;
+  try {
+    appendFileSync(new URL('../data/boot-summary.log', import.meta.url), text);
+  } catch {
+    /* 日志失败不影响提醒 */
+  }
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,7 +49,7 @@ async function main() {
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
   if (!items.length) {
-    console.log('开机提醒：暂无未到期事项');
+    log('开机提醒：暂无未到期事项');
     return;
   }
 
@@ -67,7 +76,7 @@ async function main() {
         body: JSON.stringify({ title, message }),
       });
       if (res.ok) {
-        console.log('开机提醒已发送');
+        log(`开机提醒已发送：${title}`);
         return;
       }
       lastErr = `HTTP ${res.status}`;
@@ -80,6 +89,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err && err.message ? err.message : err);
+  log('开机提醒失败：' + (err && err.message ? err.message : err));
   process.exit(1);
 });
