@@ -1,3 +1,4 @@
+# 云端定时推送：每天 08:05（Asia/Shanghai），电脑关机也能发微信
 name: deadline-push
 
 on:
