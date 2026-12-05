@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "mcm",
+      "name": "全国大学生数学建模竞赛",
+      "url": "https://www.mcm.edu.cn/html_cn/block/20ead73cbcf5a1c24b91947f98d7aac2.html",
+      "enabled": true
+    }
+  ]
+}
