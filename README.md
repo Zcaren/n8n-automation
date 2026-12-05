@@ -4,18 +4,22 @@
 
 - **每天 08:00 / 12:30**：推送求职简报（腾讯岗位精选 + 职责/要求、关注大厂网申日程、今日提醒）到微信 + Windows 桌面。精选数量与关键词可在 `data/config.json` 调整。
 - **每 10 分钟**：检查 `data/todos.json`，到期提醒即时推送（支持 once / daily / weekly）。
+- **每天 08:05**：学业截止多级提醒（T-7 / T-3 / T-1 / 当天），覆盖作业、考试、竞赛报名、保研节点。
+- **每天 08:10**：竞赛官网新通知监控（v1 接入数学建模官网），发现新公告推送标题 + 链接。
 - 数据源故障不阻断：简报里标注「⚠️ 暂不可用」。
 - 错误兜底：WF4 通过桌面通知告警（对定时/生产执行生效）。
 
 ## 当前部署
 
 - n8n **3.4.4**，Docker 容器 `n8n`，地址 http://127.0.0.1:5678
-- 桌面通知桥：PowerShell 监听 `127.0.0.1:8787`，随登录自启（启动文件夹 `n8n-toast.vbs`）
+- 桌面通知桥：PowerShell 监听 `127.0.0.1:8787`，随登录自启（启动文件夹 `n8n-toast.vbs`）；通知自带「查看详情」按钮：简报 → `/briefing`，学业截止 → `/deadlines`，竞赛通知 → `/notices`
 - 工作流（n8n 3.x 用 **Publish** 代替旧的 Activate）：
   - **WF1 每日求职简报**：Schedule 08:00 / 12:30 + 手动触发
   - **WF2 定时提醒**：Schedule 每 10 分钟 + 手动触发
   - **WF3 通知发送子流程**：被 WF1/WF2 调用；微信 PushPlus + 桌面 Toast
   - **WF4 工作流错误告警**：Error Trigger，仅桌面通道
+  - **WF5 学业截止提醒**：Schedule 08:05 + 手动触发；读 `data/deadlines.json` 做多级提醒
+  - **WF6 竞赛通知监控**：Schedule 08:10 + 手动触发；抓取 `data/sources.json` 中的竞赛官网新公告
   - **WF0 通知测试（手动）**：用于单独测试通知链路
 
 ## 常用操作
@@ -52,6 +56,40 @@ curl http://127.0.0.1:8787/health   # 应返回 {"ok":true}
 - `channels`：可选，`["wechat"]` 或 `["desktop"]`，默认两个都发
 - `enabled: false` 可暂停某条
 - 修改后无需重启，WF2 每 10 分钟读取一次
+
+### 维护学业截止清单
+
+编辑 `data/deadlines.json`：
+
+```json
+{
+  "version": 1,
+  "deadlines": [
+    {
+      "id": "exam-ds",
+      "title": "数据结构期末考试",
+      "category": "考试",
+      "due": "2027-01-10T09:00:00+08:00",
+      "remindDays": [7, 3, 1, 0],
+      "detail": "地点：第四教学楼",
+      "link": "",
+      "channels": ["wechat", "desktop"],
+      "enabled": true
+    }
+  ]
+}
+```
+
+- `category`：作业 / 考试 / 竞赛 / 保研 / 其他
+- `remindDays`：提前提醒天数，默认 `[7, 3, 1, 0]`；同一截止的同一阶段只提醒一次
+- 看板：http://127.0.0.1:8787/deadlines
+
+### 维护通知源
+
+编辑 `data/sources.json` 的 `sources`。v1 内置解析器：`id: "mcm"`（全国大学生数学建模竞赛）。
+
+- 看板：http://127.0.0.1:8787/notices
+- 首次运行只建立基线，不推送历史通知；之后只推新增公告
 
 ### 维护关注公司
 
@@ -104,6 +142,7 @@ docker compose up -d --force-recreate n8n
 - **桌面不弹**：`curl http://127.0.0.1:8787/health`；不行则重新运行启动 VBS。
 - **拉镜像卡住**：本机网络直连 Docker Hub 不稳定，使用镜像加速或 `crane` 导出再 `docker load`。
 - **简报没按时来**：确认 WF1 处于 Active（Published）；电脑睡眠期间错过的定时由 misfirePolicy=coalesce 在恢复后补跑一次。
+- **学业/通知看板打不开**：`curl http://127.0.0.1:8787/health`；不行则重新运行启动 VBS；Node 脚本在 `scripts/*-view.mjs`。
 
 ## 已知限制
 
@@ -111,3 +150,5 @@ docker compose up -d --force-recreate n8n
 - 牛客只取第 1 页（最新 20 条日程）。
 - 南理工就业网 91job 接口未接入。
 - PushPlus 免费额度 200 条/天。
+- 教务处 / 学院官网有 WAF 反爬，无法自动抓取；考试、作业日期需手动维护在 `data/deadlines.json`。
+- 通知监控 v1 仅数学建模官网；新增源需要补解析器。
