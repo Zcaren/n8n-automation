@@ -10,7 +10,6 @@
       "parameters": {
         "rule": {
           "interval": [
-            { "field": "cronExpression", "expression": "0 8 * * *" },
             { "field": "cronExpression", "expression": "30 12 * * *" }
           ]
         },
