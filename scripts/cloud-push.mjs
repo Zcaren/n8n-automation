@@ -4,10 +4,16 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { computeDeadlineReminders, computeDaysLeft } = require('../lib/deadlines-core.js');
+const {
+  computeDeadlineReminders,
+  computeDaysLeft,
+  buildDailyDigest,
+  buildUpcomingDeadlineLines,
+} = require('../lib/deadlines-core.js');
 
 const PUSHPLUS_URL = 'https://www.pushplus.plus/send';
 const FORCE_TEST = process.env.FORCE_TEST === '1' || process.env.FORCE_TEST === 'true';
+const DRY_RUN = process.env.DRY_RUN === '1' || process.argv.includes('--dry-run');
 
 function readDeadlines() {
   const doc = JSON.parse(readFileSync(new URL('../data/deadlines.json', import.meta.url), 'utf8'));
@@ -68,11 +74,25 @@ async function main() {
     };
   } else {
     const res = computeDeadlineReminders({ deadlines, sent: {}, nowMs });
-    if (!res.due.length) {
-      console.log('今天没有到期的提醒阶段，跳过发送');
-      return;
+    if (res.due.length) {
+      notification = res.notification;
+      // 提醒日顺便附上其他最近截止，避免信息断层。
+      const others = buildUpcomingDeadlineLines(deadlines, nowMs, {
+        excludeIds: new Set(res.due.map((it) => String(it.id))),
+      });
+      if (others.length) {
+        notification.markdown += `\n## 📅 其他最近截止\n\n${others.join('\n')}\n`;
+      }
+    } else {
+      // 非提醒日也发一封「学业早报」，保证每天 08:05 都有消息。
+      notification = buildDailyDigest({ deadlines, nowMs });
     }
-    notification = res.notification;
+  }
+
+  if (DRY_RUN) {
+    console.log(notification.title);
+    console.log(notification.markdown);
+    return;
   }
 
   const ret = await sendPushPlus(notification.title, notification.markdown);
