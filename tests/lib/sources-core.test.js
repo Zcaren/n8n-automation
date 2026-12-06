@@ -7,6 +7,8 @@ const {
   normalizeNowcoderSchedules,
   filterWatchCompanies,
   diffJobs,
+  selectRepresentativeJobs,
+  mapJobDetails,
 } = require('../../lib/sources-core.js');
 
 test('normalizeTencentResponse maps positionList', () => {
@@ -89,4 +91,39 @@ test('diffJobs reports only unseen jobs afterwards and prunes older than 60d', (
   assert.deepEqual(r.newTencent.map((j) => j.postId), ['2']);
   assert.ok(!r.nextState.sentJobs.tencent['99']);
   assert.ok(r.nextState.sentJobs.tencent['2']);
+});
+
+test('selectRepresentativeJobs 优先核心岗位标题并去重', () => {
+  const jobs = [
+    { postId: '1', title: 'AI应用工程师', project: '实习' },
+    { postId: '2', title: '后端开发工程师', project: '' },
+    { postId: '3', title: 'Agent开发工程师', project: '' },
+    { postId: '4', title: 'AI应用工程师', project: '另一个项目' },
+    { postId: '5', title: '算法工程师', project: '' },
+  ];
+  const out = selectRepresentativeJobs(jobs, {
+    maxTencentJobs: 3,
+    preferKeywords: ['AI', 'Agent', '算法'],
+    priorityTitles: ['AI应用工程师', 'Agent开发工程师'],
+  });
+  assert.deepEqual(out.map((j) => j.postId), ['1', '3', '5']);
+});
+
+test('mapJobDetails 按 postId 合并详情并兼容 topic 字段', () => {
+  const out = mapJobDetails(
+    [
+      { postId: '1', title: 'AI应用工程师', project: '实习', cities: '深圳' },
+      { postId: '2', title: 'Agent开发工程师', project: '', cities: '北京' },
+    ],
+    [
+      { data: { postId: 1, desc: '岗位职责', request: '任职要求' } },
+      { data: { postId: '2', topicDetail: '课题内容', topicRequirement: '课题要求' } },
+    ],
+  );
+  assert.equal(out[0].desc, '岗位职责');
+  assert.equal(out[0].request, '任职要求');
+  assert.equal(out[0].ok, true);
+  assert.equal(out[1].desc, '课题内容');
+  assert.equal(out[1].request, '课题要求');
+  assert.equal(out[1].ok, true);
 });

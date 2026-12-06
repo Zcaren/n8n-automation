@@ -75,3 +75,40 @@ test('buildDigest truncates long requirement text', () => {
   assert.ok(d.markdown.length < 3000);
   assert.match(d.markdown, /…/);
 });
+
+test('buildDigest 网申日程区分未开始/进行中/已截止', () => {
+  const d = buildDigest({
+    tencentPreview: [],
+    newTencentCount: 0,
+    nowcoderDiff: [
+      { name: '快手', begin: T('2026-08-12T00:00:00+08:00'), end: T('2026-12-31T00:00:00+08:00'), cities: ['北京'] },
+      { name: '腾讯', begin: T('2027-03-01T00:00:00+08:00'), end: T('2027-04-01T00:00:00+08:00'), cities: ['深圳'] },
+      { name: '百度', begin: T('2026-06-01T00:00:00+08:00'), end: T('2026-07-01T00:00:00+08:00'), cities: [] },
+    ],
+    todayReminders: [],
+    sourceStatus: {},
+    baseline: false,
+    nowMs: T('2026-12-06T08:05:00+08:00'),
+  });
+  assert.match(d.markdown, /快手：网申中，截止 2026-12-31/);
+  assert.match(d.markdown, /腾讯：2027-03-01 开始网申/);
+  assert.match(d.markdown, /百度：已截止（2026-07-01）/);
+});
+
+test('buildDigest 支持自定义标题与学业提醒段落', () => {
+  const d = buildDigest({
+    tencentPreview: [],
+    newTencentCount: 0,
+    nowcoderDiff: [],
+    todayReminders: [],
+    sourceStatus: {},
+    baseline: false,
+    nowMs: T('2026-12-06T08:05:00+08:00'),
+    title: '📋 每日早报 2026-12-06',
+    academicLines: ['- **游泳考试**：还剩 4 天'],
+  });
+  assert.match(d.title, /每日早报/);
+  assert.match(d.markdown, /## ⏳ 学业提醒/);
+  assert.match(d.markdown, /游泳考试/);
+  assert.ok(d.markdown.indexOf('学业提醒') < d.markdown.indexOf('今日提醒'));
+});
