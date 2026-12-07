@@ -1,11 +1,11 @@
-# 云端定时推送：每天 08:05（Asia/Shanghai），电脑关机也能发微信
+# 云端定时推送：每天 08:07（Asia/Shanghai），电脑关机也能发微信
 name: deadline-push
-# 2026-12-07 重新注册定时（此前 GitHub 未实际注册 schedule）
+# 2026-12-07 真实 push 重新注册定时（此前 schedule 从未触发；改用 08:07 避开整点排队）
 
 on:
   schedule:
-    # 每天 08:05 Asia/Shanghai = 00:05 UTC
-    - cron: '5 0 * * *'
+    # 每天 08:07 Asia/Shanghai = 00:07 UTC
+    - cron: '7 0 * * *'
   workflow_dispatch:
     inputs:
       test:
