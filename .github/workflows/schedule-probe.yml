@@ -1,0 +1,17 @@
+# 临时探针：验证 schedule 是否真正注册（验证后删除）
+name: schedule-probe
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "schedule trigger works at $(date -u +%FT%TZ)"

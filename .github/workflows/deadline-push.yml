@@ -1,5 +1,6 @@
 # 云端定时推送：每天 08:05（Asia/Shanghai），电脑关机也能发微信
 name: deadline-push
+# 2026-12-07 重新注册定时（此前 GitHub 未实际注册 schedule）
 
 on:
   schedule:
