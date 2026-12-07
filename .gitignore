@@ -5,6 +5,7 @@ data/state-jobs.json
 data/state-reminders.json
 data/state-deadlines.json
 data/state-notices.json
+data/state-cloud-fallback.json
 data/notices-latest.json
 data/*.final.json
 data/toast-server.log
